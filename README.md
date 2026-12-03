@@ -72,6 +72,8 @@ BMCL **不**提供 Modrinth/CurseForge 元数据 API。`config.default.yaml` 中
 2. 对每个附属按 `source_priority` 解析最佳 compatible 版本。
 3. 基于 Modrinth `required` 依赖 **BFS 递归** 展开，去重并按黑名单跳过。
 4. 校验 `license` 元数据；不允许再分发的模组写入 `MODLIST`「Skipped」并在日志中标记。
+5. `version_promote_slugs` 将核心库（如 `fabric-api`、`hex-casting`、`patchouli`）升到当前 MC 版本下的最新兼容版；可选 `jar_scan_dependencies` 从 `fabric.mod.json` 补全 depends。
+6. `license_allow_slugs` 可按 slug 放行 Patchouli（`CC-BY-NC-SA-3.0`）等经 Modrinth 分发的依赖。
 
 HTTP 请求使用指数退避重试，响应缓存在 `.cache/hexallinonepack/`。
 

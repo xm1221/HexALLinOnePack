@@ -9,7 +9,7 @@ hexaddons:
 
 pack:
   name: "Hex Casting All-in-One"
-  version: "1.0.0"
+  version: "1.0.1"
   summary: "Aggregated Hex Casting addons for Minecraft 1.20.1 (from hexaddons)"
   fabric_loader: "0.20.1"
   forge_version: "47.4.0"
@@ -40,17 +40,46 @@ cache_dir: ".cache/hexallinonepack"
 
 output_dir: "dist"
 
+# 解析：Modrinth/CurseForge 元数据为主；可选从 JAR 内 fabric.mod.json 补全 depends
+resolver:
+  # 从各附属 JAR 的 fabric.mod.json 补全 depends（较慢，首次构建建议开启）
+  jar_scan_dependencies: true
+
+# Fabric mod id -> Modrinth slug（无则尝试搜索 API）
+mod_id_aliases:
+  hexcasting: hex-casting
+  patchouli: patchouli
+  fabric-api: fabric-api
+  fabric-language-kotlin: fabric-language-kotlin
+  dynamickeybinds: dynamickeybinds
+
+# 这些库不按旧 version_id 钉死，统一升到当前 MC 版本下的最新兼容版
+version_promote_slugs:
+  - fabric-api
+  - hex-casting
+  - fabric-language-kotlin
+  - patchouli
+  - dynamickeybinds
+  - phlib
+  - cardinal-components-api
+  - cardinal-components-base
+  - cardinal-components-entity
+  - cardinal-components-item
+  - cardinal-components-block
+
+# 按 slug 额外允许的协议（Patchouli 等经 Modrinth 分发）
+license_allow_slugs:
+  patchouli:
+    - CC-BY-NC-SA-3.0
+
 # Mod IDs or Modrinth/CurseForge slugs to exclude entirely
 blacklist:
   mod_ids: []
   slugs: []
-  # Human-readable addon names from hexaddons.json (matched case-insensitively)
   names: []
 
-# Per-slug version denylist (exact version strings from the platform)
 blocked_versions: {}
 
-# Always include these projects even if not in hexaddons (Modrinth slug or project id)
 extra_seeds:
   fabric:
     - hex-casting
@@ -60,8 +89,6 @@ extra_seeds:
   forge:
     - hex-casting
 
-# License IDs allowed for redistributing JARs inside the pack (Modrinth license.id)
-# Unknown licenses are skipped unless listed in license_allow_unknown
 license_allow:
   - MIT
   - Apache-2.0
@@ -83,20 +110,28 @@ license_allow:
 
 license_allow_unknown: false
 
-# Reference-only: license blocks redistribution but listing external URL is OK
 license_reference_only:
   - LicenseRef-All-Rights-Reserved
 
-# Mods that crash dedicated servers or are client-only (defaults filled after server smoke test)
+# 服务端稳定冲突 / 无法对齐的前置（冒烟测试维护）
 server_blacklist:
   mod_ids:
     - hexvr
     - hexdebug
     - hexvidia
+    - iotaworks
+    - miehex_revolution
+    - hexxyplanes
+    - hexoncommand
   slugs:
     - hexvidia
     - hexvr
     - hexdebug
+    - iotaworks
+    - miehex-revolution
+    - miehexrevolution
+    - hexxyplanes
+    - hexoncommand
     - immersive-portals
     - iris
     - sodium
@@ -104,4 +139,5 @@ server_blacklist:
     - jei
     - rei
     - emi
-  names: []
+  names:
+    - "MieHex:Revolution"

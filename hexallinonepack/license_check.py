@@ -47,10 +47,17 @@ def evaluate_license(
     extra_allow: list[str] | None = None,
     allow_unknown: bool = False,
     extra_reference: list[str] | None = None,
+    slug: str | None = None,
+    license_allow_slugs: dict[str, list[str]] | None = None,
 ) -> LicenseDecision:
     allow = set(REDISTRIBUTABLE)
     if extra_allow:
         allow.update(extra_allow)
+    if slug and license_allow_slugs:
+        slug_l = slug.lower()
+        for key, lids in license_allow_slugs.items():
+            if key.lower() == slug_l:
+                allow.update(lids)
     ref_only = set(REFERENCE_ONLY)
     if extra_reference:
         ref_only.update(extra_reference)
