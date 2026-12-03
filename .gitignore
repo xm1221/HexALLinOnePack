@@ -1,0 +1,11 @@
+.cache/
+dist/
+sandbox/
+overrides/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+*.mrpack
+.env

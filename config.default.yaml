@@ -1,0 +1,107 @@
+# Default build configuration for HexALLinOnePack
+minecraft_version: "1.20.1"
+
+hexaddons:
+  url: "https://raw.githubusercontent.com/SamsTheNerd/hexaddons/main/hexaddons.json"
+  # Include interop mods listed on hexaddons (create/pehkui/etc.). Set false for hex-only addons.
+  include_interop: false
+  include_minor_interop: false
+
+pack:
+  name: "Hex Casting All-in-One"
+  version: "1.0.0"
+  summary: "Aggregated Hex Casting addons for Minecraft 1.20.1 (from hexaddons)"
+  fabric_loader: "0.20.1"
+  forge_version: "47.4.0"
+
+source_priority:
+  - mr
+  - cf
+  - gh
+  # bmcl: Forge/Maven 直链等（见 mirrors.bmcl）；Mod 元数据仍以 mr/cf 为主
+
+# 镜像（文档 https://bmclapidoc.bangbang93.com/）
+mirrors:
+  bmcl:
+    enabled: true
+    base_url: "https://bmclapi2.bangbang93.com"
+  # BMCL 不镜像 Modrinth/CurseForge API；官方不可达时使用下列 Mod 平台兼容镜像（可选）
+  mod_platform:
+    enable_api_fallback: true
+    enable_cdn_fallback: true
+    modrinth_api: "https://mod.mcimirror.top/modrinth"
+    curseforge_api: "https://mod.mcimirror.top/curseforge"
+    cdn: "https://mod.mcimirror.top"
+
+server_test:
+  accept_eula: true
+
+cache_dir: ".cache/hexallinonepack"
+
+output_dir: "dist"
+
+# Mod IDs or Modrinth/CurseForge slugs to exclude entirely
+blacklist:
+  mod_ids: []
+  slugs: []
+  # Human-readable addon names from hexaddons.json (matched case-insensitively)
+  names: []
+
+# Per-slug version denylist (exact version strings from the platform)
+blocked_versions: {}
+
+# Always include these projects even if not in hexaddons (Modrinth slug or project id)
+extra_seeds:
+  fabric:
+    - hex-casting
+    - fabric-api
+    - fabric-language-kotlin
+    - patchouli
+  forge:
+    - hex-casting
+
+# License IDs allowed for redistributing JARs inside the pack (Modrinth license.id)
+# Unknown licenses are skipped unless listed in license_allow_unknown
+license_allow:
+  - MIT
+  - Apache-2.0
+  - LGPL-3.0-only
+  - LGPL-3.0-or-later
+  - LGPL-2.1-only
+  - LGPL-2.1-or-later
+  - GPL-3.0-only
+  - GPL-3.0-or-later
+  - GPL-2.0-only
+  - GPL-2.0-or-later
+  - CC0-1.0
+  - BSD-2-Clause
+  - BSD-3-Clause
+  - ISC
+  - MPL-2.0
+  - Unlicense
+  - zlib
+
+license_allow_unknown: false
+
+# Reference-only: license blocks redistribution but listing external URL is OK
+license_reference_only:
+  - LicenseRef-All-Rights-Reserved
+
+# Mods that crash dedicated servers or are client-only (defaults filled after server smoke test)
+server_blacklist:
+  mod_ids:
+    - hexvr
+    - hexdebug
+    - hexvidia
+  slugs:
+    - hexvidia
+    - hexvr
+    - hexdebug
+    - immersive-portals
+    - iris
+    - sodium
+    - modmenu
+    - jei
+    - rei
+    - emi
+  names: []
