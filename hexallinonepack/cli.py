@@ -66,6 +66,11 @@ def cmd_build(args: argparse.Namespace) -> int:
         pack = cfg.get("pack") or {}
         extra = (cfg.get("extra_seeds") or {}).get(loader.value) or []
 
+        loader_ver = (
+            pack.get("fabric_loader") if loader == Loader.FABRIC else pack.get("forge_version")
+        ) or "0.0.0"
+        resolver_cfg = cfg.get("resolver") or {}
+
         resolver = DependencyResolver(
             mr=ModrinthClient(http),
             cf=CurseForgeClient(http),
@@ -78,11 +83,14 @@ def cmd_build(args: argparse.Namespace) -> int:
             license_allow=cfg.get("license_allow") or [],
             license_allow_unknown=bool(cfg.get("license_allow_unknown")),
             license_reference_only=cfg.get("license_reference_only") or [],
+            license_allow_slugs=cfg.get("license_allow_slugs") or {},
+            version_promote_slugs=cfg.get("version_promote_slugs") or [],
+            mod_id_aliases=cfg.get("mod_id_aliases") or {},
+            jar_scan_dependencies=bool(resolver_cfg.get("jar_scan_dependencies")),
+            http=http,
+            fabric_loader_version=loader_ver,
             for_server=args.server_safe,
         )
-        loader_ver = (
-            pack.get("fabric_loader") if loader == Loader.FABRIC else pack.get("forge_version")
-        ) or "0.0.0"
 
         result = resolver.build(filtered, extra)
         result.dependencies["minecraft"] = mc

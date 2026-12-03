@@ -4,7 +4,9 @@ import logging
 from collections import deque
 from typing import Any
 
+from hexallinonepack.fabric_mod_json import required_mod_ids_from_jar
 from hexallinonepack.hexaddons_loader import AddonEntry, addon_seed_slugs
+from hexallinonepack.http_client import HttpClient
 from hexallinonepack.license_check import evaluate_license
 from hexallinonepack.models import BuildResult, Loader, ResolvedFile, SkipRecord, Source
 from hexallinonepack.sources.curseforge import CurseForgeClient
@@ -29,6 +31,12 @@ class DependencyResolver:
         license_allow: list[str],
         license_allow_unknown: bool,
         license_reference_only: list[str],
+        license_allow_slugs: dict[str, list[str]] | None = None,
+        version_promote_slugs: list[str] | None = None,
+        mod_id_aliases: dict[str, str] | None = None,
+        jar_scan_dependencies: bool = False,
+        http: HttpClient | None = None,
+        fabric_loader_version: str = "0.20.1",
         for_server: bool = False,
     ) -> None:
         self.mr = mr
@@ -42,6 +50,12 @@ class DependencyResolver:
         self.license_allow = license_allow
         self.license_allow_unknown = license_allow_unknown
         self.license_reference_only = license_reference_only
+        self.license_allow_slugs = license_allow_slugs or {}
+        self.version_promote_slugs = {s.lower() for s in (version_promote_slugs or [])}
+        self.mod_id_aliases = {k.lower(): v for k, v in (mod_id_aliases or {}).items()}
+        self.jar_scan_dependencies = jar_scan_dependencies
+        self.http = http
+        self.fabric_loader_version = fabric_loader_version
         self.for_server = for_server
 
         self.resolved_by_slug: dict[str, ResolvedFile] = {}
@@ -102,6 +116,8 @@ class DependencyResolver:
             extra_allow=self.license_allow,
             allow_unknown=self.license_allow_unknown,
             extra_reference=self.license_reference_only,
+            slug=slug,
+            license_allow_slugs=self.license_allow_slugs,
         )
         if not lic.allowed:
             if lic.reference_only:
@@ -215,6 +231,8 @@ class DependencyResolver:
             extra_allow=self.license_allow,
             allow_unknown=self.license_allow_unknown,
             extra_reference=self.license_reference_only,
+            slug=slug,
+            license_allow_slugs=self.license_allow_slugs,
         )
         if not lic.allowed:
             return None
@@ -222,6 +240,38 @@ class DependencyResolver:
         if rf and self.for_server and rf.env_server == "unsupported":
             return None
         return rf
+
+    def _promote_libraries(self) -> None:
+        for slug in self.version_promote_slugs:
+            rf = self.resolve_from_mr(slug)
+            if rf:
+                self._register(rf, replace=True)
+
+    def _mod_id_to_slug(self, mod_id: str) -> str:
+        key = mod_id.lower()
+        if key in self.mod_id_aliases:
+            return self.mod_id_aliases[key]
+        found = self.mr.search_project_slug_by_mod_id(mod_id)
+        return found or mod_id
+
+    def _expand_jar_dependencies(self, queue: deque[tuple[str, str]]) -> None:
+        if not self.jar_scan_dependencies or not self.http:
+            return
+        for rf in list(self.resolved_by_slug.values()):
+            if rf.slug.lower() in self.version_promote_slugs:
+                continue
+            if rf.source != Source.MR or not rf.download_url:
+                continue
+            try:
+                jar = self.http.download_bytes(rf.download_url)
+            except Exception as e:
+                log.debug("jar scan skip %s: %s", rf.slug, e)
+                continue
+            for mod_id in required_mod_ids_from_jar(jar):
+                slug = self._mod_id_to_slug(mod_id).lower()
+                if slug in self.resolved_by_slug or self.is_blocked(slug, mod_id):
+                    continue
+                queue.append(("mr", slug))
 
     def _enqueue_deps(self, rf: ResolvedFile, queue: deque[tuple[str, str]]) -> None:
         if rf.source != Source.MR:
@@ -295,6 +345,13 @@ class DependencyResolver:
 
         # Satisfy pinned version_id requirements — keep the newest among all pins per project
         for pid, version_ids in self._required_version_ids.items():
+            try:
+                proj = self.mr.get_project(pid)
+                slug = (proj.get("slug") or pid).lower()
+            except Exception:
+                slug = ""
+            if slug in self.version_promote_slugs:
+                continue
             best: ResolvedFile | None = None
             best_date = ""
             for vid in version_ids:
@@ -312,13 +369,25 @@ class DependencyResolver:
             if best:
                 self._register(best, replace=True)
 
+        self._promote_libraries()
+
+        jar_queue: deque[tuple[str, str]] = deque()
+        self._expand_jar_dependencies(jar_queue)
+        while jar_queue:
+            kind, ident = jar_queue.popleft()
+            if kind == "mr" and ident.lower() not in self.resolved_by_slug:
+                rf = self.resolve_from_mr(ident)
+                if rf:
+                    self._register(rf, replace=True)
+                    self._enqueue_deps(rf, jar_queue)
+
         files = list(self.resolved_by_slug.values())
         files.sort(key=lambda f: f.project_title.lower())
 
         deps: dict[str, str] = {}
         if self.loader == Loader.FABRIC:
             deps["minecraft"] = self.mc_version
-            deps["fabric-loader"] = "0.16.14"
+            deps["fabric-loader"] = self.fabric_loader_version
         else:
             deps["minecraft"] = self.mc_version
             deps["forge"] = "47.4.0"

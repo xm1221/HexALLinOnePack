@@ -54,7 +54,7 @@ Server smoke tests accept the Minecraft EULA when `server_test.accept_eula` is t
 
 1. Fetch `hexaddons.json` and filter by loader / MC version / type.
 2. Resolve each addon using configured source priority.
-3. Recursively expand **required** Modrinth dependencies (deduplicated).
+3. Recursively expand **required** Modrinth dependencies (deduplicated); `version_promote_slugs` bumps core libraries; optional JAR `fabric.mod.json` scan.
 4. Enforce license allowlists; skipped mods are listed under **Skipped** in `MODLIST`.
 
 Requests use exponential backoff and a disk cache under `.cache/hexallinonepack/`.
