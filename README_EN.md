@@ -61,7 +61,7 @@ Requests use exponential backoff and a disk cache under `.cache/hexallinonepack/
 
 ## CI & Releases
 
-Workflow [`.github/workflows/build-release.yml`](.github/workflows/build-release.yml) builds Fabric and Forge packs on push/PR; tag pushes `v*` attach `dist/*` to GitHub Releases.
+[`ci.yml`](.github/workflows/ci.yml) runs on push/PR (~1 min, no full modpack resolve). Full [`build-release.yml`](.github/workflows/build-release.yml) runs only on `v*` tags or manual dispatch — full resolves are too expensive for every PR.
 
 ## Server smoke test
 

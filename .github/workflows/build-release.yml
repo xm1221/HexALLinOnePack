@@ -1,21 +1,25 @@
-name: Build modpacks
+name: Build modpacks (release)
+
+# Full hexaddons resolve is slow (tens of minutes). Do NOT run on every push/PR.
 
 on:
   push:
-    branches: [main]
     tags: ["v*"]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       loader:
-        description: fabric or forge
+        description: fabric, forge, or both
         required: false
-        default: fabric
+        default: both
+
+concurrency:
+  group: release-modpack-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -26,13 +30,20 @@ jobs:
       - name: Install tool
         run: pip install -e .
 
-      - name: Build Fabric pack (server-safe)
+      - name: Build modpack(s)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: |
-          hexpack build --loader fabric --server-safe --curseforge-zip
-          hexpack build --loader forge --server-safe --curseforge-zip
+          set -euo pipefail
+          LOADER="${{ github.event.inputs.loader || 'both' }}"
+          EXTRA=(--config config.ci.yaml)
+          if [ "$LOADER" = "fabric" ] || [ "$LOADER" = "both" ]; then
+            hexpack "${EXTRA[@]}" build --loader fabric --server-safe
+          fi
+          if [ "$LOADER" = "forge" ] || [ "$LOADER" = "both" ]; then
+            hexpack "${EXTRA[@]}" build --loader forge --server-safe
+          fi
 
       - name: Upload dist artifacts
         uses: actions/upload-artifact@v4

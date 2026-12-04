@@ -42,8 +42,8 @@ output_dir: "dist"
 
 # 解析：Modrinth/CurseForge 元数据为主；可选从 JAR 内 fabric.mod.json 补全 depends
 resolver:
-  # 从各附属 JAR 的 fabric.mod.json 补全 depends（较慢，首次构建建议开启）
-  jar_scan_dependencies: true
+  # 从各附属 JAR 的 fabric.mod.json 补全 depends（会下载大量 JAR，本地需要时再开）
+  jar_scan_dependencies: false
 
 # Fabric mod id -> Modrinth slug（无则尝试搜索 API）
 mod_id_aliases:

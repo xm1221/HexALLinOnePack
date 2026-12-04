@@ -79,12 +79,17 @@ HTTP 请求使用指数退避重试，响应缓存在 `.cache/hexallinonepack/`�
 
 ## GitHub Actions / Release
 
-推送 `v*` 标签时，工作流 [`.github/workflows/build-release.yml`](.github/workflows/build-release.yml) 会：
+| 工作流 | 何时运行 | 耗时 |
+| --- | --- | --- |
+| [`ci.yml`](.github/workflows/ci.yml) | 每次 push/PR 到 `main` | ~1 分钟（仅安装 + CLI 冒烟） |
+| [`build-release.yml`](.github/workflows/build-release.yml) | **仅** `v*` 标签或手动 `workflow_dispatch` | 数十分钟（完整 `hexpack build`） |
 
-1. 安装构建工具；
-2. 生成 Fabric + Forge 整合包；
-3. 将 `dist/*` 上传为 Workflow Artifact；
-4. 在 Release 中附带 **工具源码构建产物** 与 **整合包文件**。
+**不要在每次 PR 上跑全量整合包解析**（会反复请求 Modrinth、极耗 Actions 分钟）。需要产物时：
+
+1. 打标签 `v1.0.0` 推送，或  
+2. 在 Actions 页手动运行 **Build modpacks (release)**。
+
+Release 构建使用 `config.ci.yaml` 覆盖项（关闭 JAR 扫描）。本地完整构建照旧：`hexpack build --loader fabric --server-safe`。
 
 在仓库 Settings → Secrets 中配置 `CURSEFORGE_API_KEY`（可选）。
 

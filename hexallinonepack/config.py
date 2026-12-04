@@ -19,17 +19,29 @@ def deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]
 
 
 def load_config(path: Path | None = None, extra_path: Path | None = None) -> dict[str, Any]:
-    base_path = path or DEFAULT_CONFIG_PATH
-    if not base_path.is_file():
-        raise FileNotFoundError(f"Config not found: {base_path}")
-    with base_path.open(encoding="utf-8") as f:
-        cfg = yaml.safe_load(f) or {}
+    requested = path or DEFAULT_CONFIG_PATH
+    if (
+        DEFAULT_CONFIG_PATH.is_file()
+        and requested.resolve() != DEFAULT_CONFIG_PATH.resolve()
+    ):
+        with DEFAULT_CONFIG_PATH.open(encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+        if not requested.is_file():
+            raise FileNotFoundError(f"Config not found: {requested}")
+        with requested.open(encoding="utf-8") as f:
+            cfg = deep_merge(cfg, yaml.safe_load(f) or {})
+    elif requested.is_file():
+        with requested.open(encoding="utf-8") as f:
+            cfg = yaml.safe_load(f) or {}
+    else:
+        raise FileNotFoundError(f"Config not found: {requested}")
+
     if extra_path and extra_path.is_file():
         with extra_path.open(encoding="utf-8") as f:
             user = yaml.safe_load(f) or {}
         cfg = deep_merge(cfg, user)
     user_default = Path("config.yaml")
-    if extra_path is None and user_default.is_file() and user_default != base_path:
+    if extra_path is None and user_default.is_file() and user_default.resolve() != requested.resolve():
         with user_default.open(encoding="utf-8") as f:
             user = yaml.safe_load(f) or {}
         cfg = deep_merge(cfg, user)

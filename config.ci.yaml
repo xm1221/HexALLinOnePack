@@ -1,0 +1,7 @@
+# Used by GitHub Actions lightweight CI only (no full modpack resolve in PR/push).
+resolver:
+  jar_scan_dependencies: false
+
+hexaddons:
+  include_interop: false
+  include_minor_interop: false
